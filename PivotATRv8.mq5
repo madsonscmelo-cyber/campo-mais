@@ -35,9 +35,11 @@
 //    4. Habilite: botao "Algo Trading" verde + aba Expert Advisors permitir
 //
 //  IMPORTANTE: InPaper=false por padrao = ENVIA ORDEM.
-//              Em conta DEMO isso e simulado (sem dinheiro real) - use assim
-//              para medir a performance de verdade.
-//              Em conta REAL, mude InPaper para true ate validar o setup.
+//              CONTA DEMO  + InPaper=false -> ordens SIMULADAS. E o modo
+//                correto para medir performance (P&L, acerto, drawdown).
+//              CONTA REAL  + InPaper=false -> DINHEIRO DE VERDADE.
+//                Se ainda nao validou o setup, use InPaper=true.
+//              O EA imprime a conta no log na primeira linha (DEMO ou REAL).
 //+------------------------------------------------------------------+
 #property copyright "Diario BI Operacoes"
 #property version   "8.00"
@@ -191,7 +193,6 @@ int OnInit()
          AccountInfoString(ACCOUNT_COMPANY), " | ",
          (ContaDemo() ? "DEMO (dinheiro simulado)" : "REAL (dinheiro de verdade)"),
          " | moeda ", AccountInfoString(ACCOUNT_CURRENCY));
-
    PrintFormat("=== PivotATR v8.00 INICIADO === %s | paper=%s | TESTER=%s | PP=%.0f R1=%.0f S1=%.0f | ATR=%.0f",
                _Symbol, (ModoPaper()?"SIM":"NAO"), (EhTester()?"SIM":"NAO"), pp, r1, s1, atrOntem);
    PrintFormat("CONTROLE: tick=%s period=%s periodo_MA=%d atr=%.0f horas %d-%d papel=%s",
@@ -772,7 +773,7 @@ void OnTick()
    {
       cOrdensOk++;
       Notificar(StringFormat("ENTRADA %s %s @ %.0f | stop %.0f | alvo %.0f",
-                             (lado > 0 ? "VENDA" : "COMPRA"), _Symbol,
+                             (lado > 0 ? "COMPRA" : "VENDA"), _Symbol,
                              entrada, stop, alvo));
       trailTicket = 0;
    }
