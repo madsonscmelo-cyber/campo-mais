@@ -35,9 +35,9 @@
 //    4. Habilite: botao "Algo Trading" verde + aba Expert Advisors permitir
 //
 //  IMPORTANTE: InPaper=false por padrao = ENVIA ORDEM.
-//              Para so observar (paper), mude InPaper para true.
-//              No Strategy Tester o controle e o proprio parametro InPaper
-//              (nao ha deteccao automatica - ela nao funciona em toda VPS).
+//              Em conta DEMO isso e simulado (sem dinheiro real) - use assim
+//              para medir a performance de verdade.
+//              Em conta REAL, mude InPaper para true ate validar o setup.
 //+------------------------------------------------------------------+
 #property copyright "Diario BI Operacoes"
 #property version   "8.00"
@@ -102,6 +102,15 @@ bool EhTester()
    // MQL_TESTER pode falhar em algumas versoes do MT5.
    // Alternativa: o tester nao tem AccountInfoInteger(ACCOUNT_LOGIN) real.
    return(MQLInfoInteger(MQL_TESTER) != 0);
+}
+
+//+------------------------------------------------------------------+
+//| Conta DEMO? (o MT5 expoe isso em ACCOUNT_TRADE_MODE)             |
+//+------------------------------------------------------------------+
+bool ContaDemo()
+{
+   long modo = AccountInfoInteger(ACCOUNT_TRADE_MODE);
+   return(modo == ACCOUNT_TRADE_MODE_DEMO || modo == ACCOUNT_TRADE_MODE_CONTEST);
 }
 
 //+------------------------------------------------------------------+
@@ -178,6 +187,11 @@ int OnInit()
    if(nbD1 < 5)
       Print(">>> POUCAS BARRAS D1: sem historico diario o pivo nao sai (o EA cai no M15).");
 
+   Print("CONTA: ", IntegerToString(AccountInfoInteger(ACCOUNT_LOGIN)), " | ",
+         AccountInfoString(ACCOUNT_COMPANY), " | ",
+         (ContaDemo() ? "DEMO (dinheiro simulado)" : "REAL (dinheiro de verdade)"),
+         " | moeda ", AccountInfoString(ACCOUNT_CURRENCY));
+
    PrintFormat("=== PivotATR v8.00 INICIADO === %s | paper=%s | TESTER=%s | PP=%.0f R1=%.0f S1=%.0f | ATR=%.0f",
                _Symbol, (ModoPaper()?"SIM":"NAO"), (EhTester()?"SIM":"NAO"), pp, r1, s1, atrOntem);
    PrintFormat("CONTROLE: tick=%s period=%s periodo_MA=%d atr=%.0f horas %d-%d papel=%s",
@@ -190,8 +204,10 @@ int OnInit()
    if(NotificarCelular)
       Print("DICA: para push no celular, configure o MetaQuotes ID em Ferramentas > Opcoes > Notificacoes");
 
-   if(!ModoPaper() && !EhTester())
-      Print(">>> ATENCAO: InPaper=false em conta AO VIVO = ORDEM REAL. Para simular, use InPaper=true.");
+   if(!ModoPaper() && !EhTester() && !ContaDemo())
+      Print(">>> ATENCAO: InPaper=false em conta REAL = ORDEM DE VERDADE COM DINHEIRO. Para simular, use InPaper=true.");
+   if(!ModoPaper() && ContaDemo())
+      Print(">>> OK: conta DEMO com InPaper=false = ordens simuladas, sem dinheiro real.");
 
    Notificar(StringFormat("PivotEA_ATR iniciado %s | PP=%.0f | ATR=%.0f | paper=%s",
                           _Symbol, pp, atrOntem, (ModoPaper()?"SIM":"NAO")));
@@ -756,7 +772,7 @@ void OnTick()
    {
       cOrdensOk++;
       Notificar(StringFormat("ENTRADA %s %s @ %.0f | stop %.0f | alvo %.0f",
-                             (lado > 0 ? "COMPRA" : "VENDA"), _Symbol,
+                             (lado > 0 ? "VENDA" : "COMPRA"), _Symbol,
                              entrada, stop, alvo));
       trailTicket = 0;
    }
